@@ -127,17 +127,17 @@ int prometheus_registry_scrape_all(char* buffer, size_t limit, prometheus_regist
     }
 
     if (registry->features & PROMETHEUS_REGISTRY_FEATURES_REGISTRY_METRICS) {
-        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_metrics_limit gauge\nregistry_metrics_limit %d\n\n", registry->metrics_limit);
-        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_metrics_registered gauge\nregistry_metrics_registered %d\n\n", registry->metrics_count);
-        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_callbacks_limit gauge\nregistry_callbacks_limit %d\n\n", registry->callbacks_limit);
-        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_callbacks_registered gauge\nregistry_callbacks_registered %d\n\n", registry->callbacks_count);
+        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_metrics_limit gauge\nregistry_metrics_limit %"PRIu32"\n\n", registry->metrics_limit);
+        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_metrics_registered gauge\nregistry_metrics_registered %"PRIu32"\n\n", registry->metrics_count);
+        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_callbacks_limit gauge\nregistry_callbacks_limit %"PRIu32"\n\n", registry->callbacks_limit);
+        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_callbacks_registered gauge\nregistry_callbacks_registered %"PRIu32"\n\n", registry->callbacks_count);
     }
 
     // ===================================================
     // DO NOT ADD ANYTHING TO THE BUFFER AFTER THIS BLOCK!
     // vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
     if (registry->features & PROMETHEUS_REGISTRY_FEATURES_SCRAPE_METRICS) {
-        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_scrape_buffer_size_limit_bytes gauge\nregistry_scrape_buffer_size_limit_bytes %d\n\n", limit);
+        offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_scrape_buffer_size_limit_bytes gauge\nregistry_scrape_buffer_size_limit_bytes %zu\n\n", limit);
         offset += snprintf(buffer + offset, limit - offset, "# TYPE registry_scrape_buffer_size_bytes gauge\nregistry_scrape_buffer_size_bytes ");
         int value_len = snprintf(buffer + offset, limit - offset, "%d\n", offset);
         int value_len_after = snprintf(buffer + offset, limit - offset, "%d\n", offset + value_len);

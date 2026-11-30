@@ -522,7 +522,7 @@ int write_histogram_metric(char* buffer, size_t limit, prometheus_metric_handle_
             if (result < 0) return -1;
             offset += result;
 
-            result = snprintf(buffer + offset, limit - offset, " %lld\n", node->histogram_bucket_hits[i]);
+            result = snprintf(buffer + offset, limit - offset, " %"PRIu64"\n", node->histogram_bucket_hits[i]);
             if (result < 0) return -1;
             offset += result;
         }
@@ -542,7 +542,7 @@ int write_histogram_metric(char* buffer, size_t limit, prometheus_metric_handle_
         if (result < 0) return -1;
         offset += result;
 
-        result = snprintf(buffer + offset, limit - offset, " %lld\n", node->histogram_count);
+        result = snprintf(buffer + offset, limit - offset, " %"PRIu64"\n", node->histogram_count);
         if (result < 0) return -1;
         offset += result;
 
@@ -561,7 +561,7 @@ int write_histogram_metric(char* buffer, size_t limit, prometheus_metric_handle_
         if (result < 0) return -1;
         offset += result;
 
-        result = snprintf(buffer + offset, limit - offset, " %lld\n", node->histogram_count);
+        result = snprintf(buffer + offset, limit - offset, " %"PRIu64"\n", node->histogram_count);
         if (result < 0) return -1;
         offset += result;
 
