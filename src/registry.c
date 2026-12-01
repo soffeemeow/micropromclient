@@ -21,6 +21,12 @@ prometheus_err_t prometheus_new_registry(const prometheus_registry_cfg_t* config
     registry->metrics = (void*)registry + sizeof(prometheus_registry_t);
     registry->callbacks = (void*)registry + sizeof(prometheus_registry_t) + metrics_size;
 
+    registry->features = config->features;
+    registry->callbacks_limit = config->callbacks_limit;
+    registry->callbacks_count = 0;
+    registry->metrics_limit = config->metrics_limit;
+    registry->metrics_count = 0;
+
     for (size_t i = 0; i < registry->metrics_limit; i++) {
         registry->metrics[i] = NULL;
     }
@@ -28,12 +34,6 @@ prometheus_err_t prometheus_new_registry(const prometheus_registry_cfg_t* config
     for (size_t i = 0; i < registry->callbacks_limit; i++) {
         registry->callbacks[i] = NULL;
     }
-
-    registry->features = config->features;
-    registry->callbacks_limit = config->callbacks_limit;
-    registry->callbacks_count = 0;
-    registry->metrics_limit = config->metrics_limit;
-    registry->metrics_count = 0;
 
     *registry_return = registry;
 
