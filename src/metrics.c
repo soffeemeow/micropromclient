@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <inttypes.h>
 
-char* get_metric_type_name(prometheus_metric_type_t type) {
+static char* prometheus_get_metric_type_name(prometheus_metric_type_t type) {
     switch (type) {
         case PROMETHEUS_METRIC_TYPE_GAUGE:
             return "gauge";
@@ -15,6 +15,10 @@ char* get_metric_type_name(prometheus_metric_type_t type) {
         default:
             return NULL;
     }
+}
+
+static bool prometheus_is_generic_metric_type(prometheus_metric_type_t type) {
+    return type == PROMETHEUS_METRIC_TYPE_COUNTER || type == PROMETHEUS_METRIC_TYPE_GAUGE;
 }
 
 bool prometheus_is_valid_metric(prometheus_metric_handle_t metric) {
@@ -28,7 +32,7 @@ bool prometheus_is_valid_metric(prometheus_metric_handle_t metric) {
         if (!metric->histogram) return false;
         if (!metric->histogram->buckets_ref) return false;
         if (metric->histogram->buckets_count == 0) return false;
-    } else if (metric->type == PROMETHEUS_METRIC_TYPE_COUNTER || metric->type == PROMETHEUS_METRIC_TYPE_GAUGE) {
+    } else if (prometheus_is_generic_metric_type(metric->type)) {
         if (!metric->generic) return false;
     } else {
         return false;
@@ -40,7 +44,7 @@ bool prometheus_is_valid_metric(prometheus_metric_handle_t metric) {
 // if `buffer` is `NULL`, nothing will be written anywhere
 // instead just number of bytes needed to clone provided labelset will be returned
 // also `cloned_labelset` will be ignored, so it can be safely set to `NULL` as well
-size_t clone_labelset(char* buffer, uint32_t length, char** src_labelset, char*** cloned_labelset) {
+static size_t clone_labelset(char* buffer, uint32_t length, char** src_labelset, char*** cloned_labelset) {
     if (!src_labelset || length == 0) return 0;
 
     size_t offset = 0;
@@ -69,7 +73,7 @@ size_t clone_labelset(char* buffer, uint32_t length, char** src_labelset, char**
     return offset;
 }
 
-prometheus_err_t setup_new_metric(
+static prometheus_err_t setup_new_metric(
     const prometheus_metric_config_t* config, 
     const prometheus_buckets_config_t* buckets, 
     prometheus_metric_type_t type, 
@@ -93,7 +97,7 @@ prometheus_err_t setup_new_metric(
 
     // alloc for substruct
     size_t substruct_size = 0;
-    if (type == PROMETHEUS_METRIC_TYPE_COUNTER || type == PROMETHEUS_METRIC_TYPE_GAUGE) {
+    if (prometheus_is_generic_metric_type(type)) {
         substruct_size = sizeof(prometheus_generic_metric_values_t);
     } else if (type == PROMETHEUS_METRIC_TYPE_HISTOGRAM) {
         substruct_size = sizeof(prometheus_histogram_metric_values_t) + sizeof(float)*buckets->num_buckets;
@@ -176,7 +180,7 @@ prometheus_err_t prometheus_delete_metric(prometheus_metric_handle_t metric) {
     return PROMETHEUS_OK;
 }
 
-bool is_null_labelset(uint32_t length, char** labelset) {
+static bool is_null_labelset(uint32_t length, char** labelset) {
     if (!labelset) return true;
     
     bool all_null = true;
@@ -190,7 +194,7 @@ bool is_null_labelset(uint32_t length, char** labelset) {
     return all_null;
 }
 
-bool compare_labelsets(uint32_t length, char** labelset1, char** labelset2) {
+static bool compare_labelsets(uint32_t length, char** labelset1, char** labelset2) {
     if (!labelset1 && !labelset2) return true;
 
     if (is_null_labelset(length, labelset1) && is_null_labelset(length, labelset2)) {
@@ -229,7 +233,7 @@ prometheus_err_t prometheus_new_histogram(const prometheus_metric_config_t *conf
     return setup_new_metric(config, buckets, PROMETHEUS_METRIC_TYPE_HISTOGRAM, metric_return);
 }
 
-prometheus_generic_metric_labelset_node_t* find_or_create_generic_linked_list_node(prometheus_metric_handle_t metric, char** labels) {
+static prometheus_generic_metric_labelset_node_t* find_or_create_generic_linked_list_node(prometheus_metric_handle_t metric, char** labels) {
     if (!metric || !metric->generic) {
         return NULL;
     }
@@ -276,7 +280,7 @@ prometheus_generic_metric_labelset_node_t* find_or_create_generic_linked_list_no
     return node;
 }
 
-prometheus_histogram_metric_labelset_node_t* find_or_create_histogram_linked_list_node(prometheus_metric_handle_t metric, char** labels) {
+static prometheus_histogram_metric_labelset_node_t* find_or_create_histogram_linked_list_node(prometheus_metric_handle_t metric, char** labels) {
     if (!metric || !metric->histogram) {
         return NULL;
     }
@@ -337,7 +341,7 @@ prometheus_histogram_metric_labelset_node_t* find_or_create_histogram_linked_lis
 // if `labels` is not `NULL`, it must be the length of `metric->num_labels`
 prometheus_err_t prometheus_generic_set(prometheus_metric_handle_t metric, char** labels, double value) {
     if (!metric) return PROMETHEUS_ERR_INVALID_ARG;
-    if (metric->type != PROMETHEUS_METRIC_TYPE_COUNTER && metric->type != PROMETHEUS_METRIC_TYPE_GAUGE) return PROMETHEUS_ERR_INVALID_ARG;
+    if (!prometheus_is_generic_metric_type(metric->type)) return PROMETHEUS_ERR_INVALID_ARG;
     if (!metric->generic) return PROMETHEUS_ERR_BROKEN_METRIC;
 
     prometheus_generic_metric_labelset_node_t* node = find_or_create_generic_linked_list_node(metric, labels);
@@ -366,7 +370,7 @@ prometheus_err_t prometheus_histogram_observe(prometheus_metric_handle_t metric,
     return PROMETHEUS_OK;
 }
 
-int write_metric_header(char* out, size_t limit, char* name, char* help, char* type) {
+static int write_metric_header(char* out, size_t limit, char* name, char* help, char* type) {
     if (!out || !name || !type) return -1;
 
     int offset = 0;
@@ -383,7 +387,7 @@ int write_metric_header(char* out, size_t limit, char* name, char* help, char* t
     return offset;
 }
 
-int write_labels(char* out, size_t limit, uint32_t length, char** names, char** values) {
+static int write_labels(char* out, size_t limit, uint32_t length, char** names, char** values) {
     if (!out) return -1;
     if (!names && length != 0) return -1;
     if (!values || length == 0) return 0;
@@ -422,7 +426,7 @@ int write_labels(char* out, size_t limit, uint32_t length, char** names, char** 
     return offset;
 }
 
-int write_generic_metric(char* buffer, size_t limit, prometheus_metric_handle_t metric) {
+static int write_generic_metric(char* buffer, size_t limit, prometheus_metric_handle_t metric) {
     int offset = 0;
 
     int result = write_metric_header(
@@ -430,7 +434,7 @@ int write_generic_metric(char* buffer, size_t limit, prometheus_metric_handle_t 
         limit - offset,
         metric->name,
         metric->help,
-        get_metric_type_name(metric->type)
+        prometheus_get_metric_type_name(metric->type)
     );
     if (result < 0) return -1;
     offset += result;
@@ -466,7 +470,7 @@ int write_generic_metric(char* buffer, size_t limit, prometheus_metric_handle_t 
     return offset;
 }
 
-int write_histogram_metric(char* buffer, size_t limit, prometheus_metric_handle_t metric) {
+static int write_histogram_metric(char* buffer, size_t limit, prometheus_metric_handle_t metric) {
     int offset = 0;
 
     int result = write_metric_header(
@@ -474,7 +478,7 @@ int write_histogram_metric(char* buffer, size_t limit, prometheus_metric_handle_
         limit - offset,
         metric->name,
         metric->help,
-        get_metric_type_name(metric->type)
+        prometheus_get_metric_type_name(metric->type)
     );
     if (result < 0) return -1;
     offset += result;
@@ -604,7 +608,7 @@ int prometheus_write_metric(char* buffer, size_t limit, prometheus_metric_handle
         return write_histogram_metric(buffer, limit, metric);
     }
 
-    if (metric->type == PROMETHEUS_METRIC_TYPE_GAUGE || metric->type == PROMETHEUS_METRIC_TYPE_COUNTER) {
+    if (prometheus_is_generic_metric_type(metric->type)) {
         return write_generic_metric(buffer, limit, metric);
     }
 
