@@ -86,5 +86,19 @@ int main(void) {
     printf("%s\n", buff);
     printf("scrape produced %d bytes\n", length);
 
+    printf("\n=========================RESET=========================\n\n");
+
+    prometheus_metric_reset(test_histogram);
+    prometheus_metric_reset(test_gauge);
+
+    labels[0] = "after_reset";
+    labels[1] = "only_this_will_stay";
+    prometheus_generic_set(test_gauge, labels, 30.0);
+
+    length = prometheus_registry_scrape_all(buff, alloc_size, registry);
+    
+    printf("%s\n", buff);
+    printf("scrape produced %d bytes\n", length);
+
     return 0;
 }

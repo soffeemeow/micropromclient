@@ -76,6 +76,9 @@ prometheus_err_t prometheus_generic_set(prometheus_metric_handle_t metric, char*
 // add new observation value to the metric with type `PROMETHEUS_METRIC_TYPE_HISTOGRAM`
 prometheus_err_t prometheus_histogram_observe(prometheus_metric_handle_t metric, char** labels, double value);
 
+// remove all labelsets and their values from metric 
+prometheus_err_t prometheus_metric_reset(prometheus_metric_handle_t metric);
+
 // write string representation of the metric to `buffer`
 int prometheus_write_metric(char* buffer, size_t limit, prometheus_metric_handle_t metric);
 

@@ -147,9 +147,21 @@ static prometheus_err_t setup_new_metric(
 // frees allocated memory of all structures related to this metric including itself 
 prometheus_err_t prometheus_delete_metric(prometheus_metric_handle_t metric) {
     if (!metric) return PROMETHEUS_ERR_INVALID_ARG;
-    if (metric->type == PROMETHEUS_METRIC_TYPE_RESERVED) return PROMETHEUS_ERR_INVALID_ARG;
+    if (!prometheus_is_valid_metric(metric)) return PROMETHEUS_ERR_INVALID_ARG;
 
-    if (metric->type == PROMETHEUS_METRIC_TYPE_COUNTER || metric->type == PROMETHEUS_METRIC_TYPE_GAUGE) {
+    prometheus_err_t result = prometheus_metric_reset(metric);
+    if (result < 0) return result;
+
+    free(metric);
+
+    return PROMETHEUS_OK;
+}
+
+prometheus_err_t prometheus_metric_reset(prometheus_metric_handle_t metric) {
+    if (!metric) return PROMETHEUS_ERR_INVALID_ARG;
+    if (!prometheus_is_valid_metric(metric)) return PROMETHEUS_ERR_INVALID_ARG;
+
+    if (prometheus_is_generic_metric_type(metric->type)) {
         if (!metric->generic) {
             return PROMETHEUS_ERR_BROKEN_METRIC;
         }
@@ -160,6 +172,10 @@ prometheus_err_t prometheus_delete_metric(prometheus_metric_handle_t metric) {
             free(node);
             node = next;
         }
+
+        metric->generic->start = NULL;
+        metric->generic->end = NULL;
+
     } else if (metric->type == PROMETHEUS_METRIC_TYPE_HISTOGRAM) {
         if (!metric->histogram) {
             return PROMETHEUS_ERR_BROKEN_METRIC;
@@ -171,13 +187,13 @@ prometheus_err_t prometheus_delete_metric(prometheus_metric_handle_t metric) {
             free(node);
             node = next;
         }
+
+        metric->histogram->start = NULL;
+        metric->histogram->end = NULL;
+
     } else {
         return PROMETHEUS_ERR_INVALID_ARG;
     }
-
-    free(metric);
-
-    return PROMETHEUS_OK;
 }
 
 static bool is_null_labelset(uint32_t length, char** labelset) {
