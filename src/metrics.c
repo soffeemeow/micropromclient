@@ -176,7 +176,10 @@ prometheus_err_t prometheus_metric_reset(prometheus_metric_handle_t metric) {
         metric->generic->start = NULL;
         metric->generic->end = NULL;
 
-    } else if (metric->type == PROMETHEUS_METRIC_TYPE_HISTOGRAM) {
+        return PROMETHEUS_OK;
+    }
+    
+    if (metric->type == PROMETHEUS_METRIC_TYPE_HISTOGRAM) {
         if (!metric->histogram) {
             return PROMETHEUS_ERR_BROKEN_METRIC;
         }
@@ -190,6 +193,8 @@ prometheus_err_t prometheus_metric_reset(prometheus_metric_handle_t metric) {
 
         metric->histogram->start = NULL;
         metric->histogram->end = NULL;
+
+        return PROMETHEUS_OK;
     }
 
     return PROMETHEUS_ERR_INVALID_ARG;
