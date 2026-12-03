@@ -190,10 +190,9 @@ prometheus_err_t prometheus_metric_reset(prometheus_metric_handle_t metric) {
 
         metric->histogram->start = NULL;
         metric->histogram->end = NULL;
-
-    } else {
-        return PROMETHEUS_ERR_INVALID_ARG;
     }
+
+    return PROMETHEUS_ERR_INVALID_ARG;
 }
 
 static bool is_null_labelset(uint32_t length, char** labelset) {
